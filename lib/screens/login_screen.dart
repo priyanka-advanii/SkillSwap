@@ -15,17 +15,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passCtrl = TextEditingController();
   bool _isLoading = false;
 
+  void _showMsg(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: Colors.redAccent,
+        behavior: SnackBarBehavior.floating,
+        content: Text(msg),
+      ),
+    );
+  }
+
   void _submit(bool isSignUp) async {
+    final email = _emailCtrl.text.replaceAll(RegExp(r'[\s\u200B-\u200D\uFEFF]'), '');
+    final pass = _passCtrl.text;
+
+    if (email.isEmpty || !email.contains('@') || !email.contains('.')) {
+      _showMsg('Please enter a valid email address first.');
+      return;
+    }
+    if (pass.length < 6) {
+      _showMsg('Password must be at least 6 characters.');
+      return;
+    }
+
     setState(() => _isLoading = true);
     final service = ref.read(firebaseServiceProvider);
     try {
       if (isSignUp) {
-        await service.signUp(_emailCtrl.text.trim(), _passCtrl.text.trim());
+        await service.signUp(email, pass);
         if (mounted) {
           Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const ProfileSetupScreen()));
         }
       } else {
-        final cred = await service.signIn(_emailCtrl.text.trim(), _passCtrl.text.trim());
+        final cred = await service.signIn(email, pass);
         final profile = await service.getUserProfile(cred.user!.uid);
         if (profile != null) {
           ref.read(authStateProvider.notifier).state = profile;

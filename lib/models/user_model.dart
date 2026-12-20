@@ -1,3 +1,9 @@
+/// Case-insensitive "is this skill in the list" check.
+bool skillIn(List<String> list, String skill) {
+  final s = skill.trim().toLowerCase();
+  return list.any((x) => x.trim().toLowerCase() == s);
+}
+
 class UserModel {
   final String uid;
   final String name;
@@ -19,6 +25,26 @@ class UserModel {
     this.rating = 5.0,
   });
 
+  UserModel copyWith({
+    String? name,
+    String? bio,
+    List<String>? skillsToTeach,
+    List<String>? skillsToLearn,
+    double? latitude,
+    double? longitude,
+  }) {
+    return UserModel(
+      uid: uid,
+      name: name ?? this.name,
+      bio: bio ?? this.bio,
+      skillsToTeach: skillsToTeach ?? this.skillsToTeach,
+      skillsToLearn: skillsToLearn ?? this.skillsToLearn,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      rating: rating,
+    );
+  }
+
   Map<String, dynamic> toMap() {
     return {
       'uid': uid,
@@ -39,9 +65,9 @@ class UserModel {
       bio: map['bio'] ?? '',
       skillsToTeach: List<String>.from(map['skillsToTeach'] ?? []),
       skillsToLearn: List<String>.from(map['skillsToLearn'] ?? []),
-      latitude: (map['latitude'] as num).toDouble(),
-      longitude: (map['longitude'] as num).toDouble(),
-      rating: (map['rating'] as num).toDouble(),
+      latitude: (map['latitude'] as num?)?.toDouble() ?? 0.0,
+      longitude: (map['longitude'] as num?)?.toDouble() ?? 0.0,
+      rating: (map['rating'] as num?)?.toDouble() ?? 5.0,
     );
   }
 }

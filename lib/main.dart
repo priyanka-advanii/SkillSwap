@@ -9,18 +9,17 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
-  ); 
-
-  // Seed mock users into Firestore database on startup
-  await seedMockUsers(); 
+  );
 
   runApp(
     const ProviderScope(
       child: SkillSwapApp(),
     ),
   );
-}
 
+  // Seed in the background so a failure can't block the UI
+  seedMockUsers().catchError((e) => debugPrint('Seeding failed: $e'));
+}
 Future<void> seedMockUsers() async {
   final db = FirebaseFirestore.instance;
   

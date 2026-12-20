@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'auth_provider.dart';
+import '../models/user_model.dart';
 import '../services/location_service.dart';
 
 final locationServiceProvider = Provider((ref) => LocationService());
@@ -18,8 +19,8 @@ final recommendedMatchesProvider = StreamProvider<List<Map<String, dynamic>>>((r
       if (user.uid == currentUser.uid) continue;
 
       // Symmetric intersection check: do my wants overlap their skills or vice-versa?
-      bool isMatch = user.skillsToTeach.any((s) => currentUser.skillsToLearn.contains(s)) ||
-                     user.skillsToLearn.any((s) => currentUser.skillsToTeach.contains(s));
+      bool isMatch = user.skillsToTeach.any((s) => skillIn(currentUser.skillsToLearn, s)) ||
+                     user.skillsToLearn.any((s) => skillIn(currentUser.skillsToTeach, s));
 
       if (isMatch) {
         double distance = locationService.calculateDistance(

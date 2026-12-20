@@ -10,12 +10,22 @@ class FirebaseService {
 
   User? get currentUser => _auth.currentUser;
 
+  /// Same chat id for both people, no matter who sent the request.
+  static String chatIdFor(String a, String b) {
+    final ids = [a, b]..sort();
+    return ids.join('_');
+  }
+
   Future<UserCredential> signIn(String email, String password) async {
     return await _auth.signInWithEmailAndPassword(email: email, password: password);
   }
 
   Future<UserCredential> signUp(String email, String password) async {
     return await _auth.createUserWithEmailAndPassword(email: email, password: password);
+  }
+
+  Future<void> signOut() async {
+    await _auth.signOut();
   }
 
   Future<void> saveUserProfile(UserModel user) async {
@@ -35,16 +45,37 @@ class FirebaseService {
         snapshot.docs.map((doc) => UserModel.fromMap(doc.data())).toList());
   }
 
-  Future<void> sendMatchRequest(String receiverId, String senderName) async {
+  Future<void> sendMatchRequest({
+    required String receiverId,
+    required String senderName,
+    required String receiverName,
+    String message = '',
+  }) async {
     final id = _db.collection('requests').doc().id;
     final request = MatchRequestModel(
       id: id,
       senderId: _auth.currentUser!.uid,
       senderName: senderName,
       receiverId: receiverId,
+      receiverName: receiverName,
+      message: message,
       status: 'pending',
+      createdAt: DateTime.now().millisecondsSinceEpoch,
     );
     await _db.collection('requests').doc(id).set(request.toMap());
+  }
+
+  /// Every request I sent or received (newest first).
+  Stream<List<MatchRequestModel>> getMyRequests(String uid) {
+    return _db
+        .collection('requests')
+        .where('participants', arrayContains: uid)
+        .snapshots()
+        .map((snap) {
+      final list = snap.docs.map((d) => MatchRequestModel.fromMap(d.data())).toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    });
   }
 
   Stream<List<MatchRequestModel>> getIncomingRequests() {
